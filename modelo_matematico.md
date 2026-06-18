@@ -1,79 +1,69 @@
-# Modelo Matemático del Sistema LSTM
+# Modelo Matemático del LSTM
 
-Este documento presenta el fundamento matemático utilizado para la predicción del precio de la papa mediante redes neuronales LSTM.
+Las redes neuronales LSTM (Long Short-Term Memory) son una variante de las redes neuronales recurrentes (RNN) diseñadas para aprender dependencias a largo plazo en series temporales.
 
----
+Una celda LSTM está compuesta por tres compuertas principales:
 
-# 1. Escalamiento Min-Max
+- Forget Gate (Compuerta de Olvido).
+- Input Gate (Compuerta de Entrada).
+- Output Gate (Compuerta de Salida).
 
-Antes del entrenamiento, las variables fueron normalizadas mediante:
-
-$$
-
-X_{norm}
-=
-\frac
-{
-X-X_{min}
-}
-{
-X_{max}-X_{min}
-}
-
-$$
-
-donde:
-
-- $X$ es el valor original.
-- $X_{min}$ es el mínimo del conjunto.
-- $X_{max}$ es el máximo del conjunto.
-
-El objetivo es llevar las variables al rango:
-
-$$
-
-0 \le X \le 1
-
-$$
+Además, mantiene un estado de memoria interno que permite almacenar información relevante a través del tiempo.
 
 ---
 
-# 2. Compuerta de Olvido (Forget Gate)
+# 1. Forget Gate
 
-Determina qué información del pasado debe olvidarse.
+La compuerta de olvido determina qué información del estado anterior debe conservarse y cuál debe eliminarse.
 
 $$
 
 f_t
 
 =
+
 \sigma
 
-(
+\left(
 
 W_f
 
 [h_{t-1},x_t]
 
-+b_f
++
 
-)
+b_f
+
+\right)
 
 $$
 
 donde:
 
+- $f_t$ : salida de la compuerta de olvido.
 - $x_t$ : entrada actual.
 - $h_{t-1}$ : estado oculto anterior.
 - $W_f$ : matriz de pesos.
-- $b_f$ : sesgo.
+- $b_f$ : vector de sesgos.
 - $\sigma$ : función sigmoide.
+
+El resultado toma valores entre:
+
+$$
+
+0 \le f_t \le 1
+
+$$
+
+Un valor cercano a 0 significa olvidar la información, mientras que un valor cercano a 1 significa conservarla.
 
 ---
 
-# 3. Compuerta de Entrada (Input Gate)
+# 2. Input Gate
 
-Determina qué información nueva almacenar.
+La compuerta de entrada decide qué nueva información será almacenada en la memoria.
+
+Primero se calcula:
 
 $$
 
@@ -83,23 +73,56 @@ i_t
 
 \sigma
 
-(
+\left(
 
 W_i
 
 [h_{t-1},x_t]
 
-+b_i
++
 
-)
+b_i
+
+\right)
 
 $$
 
+Posteriormente se genera una memoria candidata:
+
+$$
+
+\tilde C_t
+
+=
+
+tanh
+
+\left(
+
+W_C
+
+[h_{t-1},x_t]
+
++
+
+b_C
+
+\right)
+
+$$
+
+donde:
+
+- $i_t$ : compuerta de entrada.
+- $\tilde C_t$ : memoria candidata.
+- $W_i$, $W_C$ : matrices de pesos.
+- $b_i$, $b_C$ : sesgos.
+
 ---
 
-# 4. Estado de Memoria
+# 3. Actualización del Estado de Memoria
 
-La memoria se actualiza mediante:
+El estado de memoria se actualiza combinando la información antigua y la nueva.
 
 $$
 
@@ -107,11 +130,19 @@ C_t
 
 =
 
-f_tC_{t-1}
+f_t
+
+\odot
+
+C_{t-1}
 
 +
 
-i_t\tilde C_t
+i_t
+
+\odot
+
+\tilde C_t
 
 $$
 
@@ -119,13 +150,17 @@ donde:
 
 - $C_t$ : memoria actual.
 - $C_{t-1}$ : memoria anterior.
-- $\tilde C_t$ : memoria candidata.
+- $\odot$ : multiplicación elemento a elemento.
+
+Esta ecuación representa la principal ventaja del LSTM: conservar información importante durante largos periodos de tiempo.
 
 ---
 
-# 5. Compuerta de Salida
+# 4. Output Gate
 
-Controla la información que se enviará como salida.
+La compuerta de salida determina qué información de la memoria será utilizada para producir la salida.
+
+Se calcula mediante:
 
 $$
 
@@ -135,23 +170,31 @@ o_t
 
 \sigma
 
-(
+\left(
 
 W_o
 
 [h_{t-1},x_t]
 
-+b_o
++
 
-)
+b_o
+
+\right)
 
 $$
 
+donde:
+
+- $o_t$ : compuerta de salida.
+- $W_o$ : matriz de pesos.
+- $b_o$ : sesgo.
+
 ---
 
-# 6. Estado Oculto
+# 5. Estado Oculto
 
-La salida del LSTM se calcula mediante:
+Finalmente, la salida del LSTM se obtiene mediante:
 
 $$
 
@@ -161,113 +204,152 @@ h_t
 
 o_t
 
-\tanh(C_t)
+\odot
 
-$$
+tanh
 
----
-
-# 7. Función de Pérdida
-
-El entrenamiento utiliza el Error Cuadrático Medio:
-
-$$
-
-MSE
-
-=
-
-\frac{1}{n}
-
-\sum_{i=1}^{n}
-
-(y_i-\hat y_i)^2
+(C_t)
 
 $$
 
 donde:
 
-- $y_i$ : valor real.
-- $\hat y_i$ : valor predicho.
+- $h_t$ : estado oculto actual.
+- $o_t$ : salida de la compuerta de salida.
+- $C_t$ : estado de memoria.
+
+El estado oculto $h_t$ corresponde a la información que se transmite hacia el siguiente instante temporal y hacia las capas posteriores de la red.
 
 ---
 
-# 8. Error Absoluto Medio
+# Resumen Matemático
 
-Como métrica de evaluación se emplea:
+Las ecuaciones fundamentales del LSTM son:
 
 $$
 
-MAE
+f_t
 
 =
 
-\frac{1}{n}
+\sigma
 
-\sum_{i=1}^{n}
+\left(
 
-|y_i-\hat y_i|
+W_f
+
+[h_{t-1},x_t]
+
++
+
+b_f
+
+\right)
 
 $$
 
----
-
-# 9. Optimizador Adam
-
-El modelo fue entrenado utilizando el optimizador Adam con:
-
 $$
 
-Learning\ Rate
+i_t
 
 =
 
-0.001
+\sigma
+
+\left(
+
+W_i
+
+[h_{t-1},x_t]
+
++
+
+b_i
+
+\right)
 
 $$
 
-Adam combina:
+$$
 
-- Momentum.
-- RMSProp.
-- Actualización adaptativa del learning rate.
+\tilde C_t
 
-Esto permite una convergencia más rápida y estable.
+=
 
----
+tanh
 
-# 10. Arquitectura Implementada
+\left(
 
-La arquitectura final fue:
+W_C
 
-```text
+[h_{t-1},x_t]
 
-Entrada
++
 
-↓
+b_C
 
-12 meses × 6 variables
+\right)
 
-↓
+$$
 
-LSTM (64 neuronas)
+$$
 
-↓
+C_t
 
-Dropout (20%)
+=
 
-↓
+f_t
 
-Dense (32 neuronas)
+\odot
 
-↓
+C_{t-1}
 
-Dense (1 neurona)
++
 
-↓
+i_t
 
-Precio futuro
+\odot
 
-```
+\tilde C_t
 
-El modelo recibe los últimos 12 meses de información y predice el precio del siguiente periodo.
+$$
+
+$$
+
+o_t
+
+=
+
+\sigma
+
+\left(
+
+W_o
+
+[h_{t-1},x_t]
+
++
+
+b_o
+
+\right)
+
+$$
+
+$$
+
+h_t
+
+=
+
+o_t
+
+\odot
+
+tanh
+
+(C_t)
+
+$$
+
+Estas ecuaciones constituyen el fundamento matemático de la arquitectura LSTM implementada en este proyecto para la predicción del precio de la papa y la evaluación de la viabilidad económica del cultivo.
