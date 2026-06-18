@@ -176,41 +176,10 @@ y entrega:
 
 ---
 
-# Estructura del proyecto
-
-```text
-
-PROTAM/
-
-│ README.md
-
-│ modelo_matematico.md
-
-│ app.py
-
-│ requirements.txt
-
-│ modelo_papa.keras
-
-│ scaler.pkl
-
-│ Base_Precios_historica_23_2026 - Base Papa.csv
-
-│ COSTOS_PAPA_DEPTOS - BASE_TOTAL.csv
-
-│
-
-├── kaggle
-
-│ └── protam.ipynb
-
-```
-
----
-
 # Autor
 
 Juan Eduardo Páez Gálviz
+Luis Alejandro Perez Muñoz
 
 Proyecto académico enfocado en la aplicación de redes neuronales LSTM para el análisis de viabilidad económica del cultivo de papa en Colombia.
 
